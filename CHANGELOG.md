@@ -4,6 +4,27 @@ Alle bisherigen Stände sind Entwicklungsstände vom 11. Oktober 2026 und nicht 
 
 Seit 0.6.3 gibt es nur noch eine Datenbankmigration (Grundschema). Die Entwicklungsstände bis 0.6.2 wurden nie installiert; ihre Migrationen und die Übernahme älterer Einkaufsstände sind entfallen. Ein Update von diesen Ständen ist nicht vorgesehen. Hinweise unten zur Übernahme alter Daten betreffen nur diese nie installierten Stände.
 
+## 0.17.4 – Korrekturen aus dem Test
+
+### Behoben: „Entwurf prüfen“ sprang immer wieder zu Schritt 1
+- Lehnte der Server eine Angabe ab, die der Browser nicht vorab prüfte, sprang der Assistent zurück zu den Grunddaten, ohne die Ursache deutlich zu zeigen. Typischer Fall: eine Abreise vor 10:30 Uhr. Die Meldung stand nur grau anstelle des Hinweises unter dem Feld und war leicht zu übersehen; so entstand der Eindruck einer Endlosschleife.
+- Ankunft und Abreise (bei Tagesveranstaltungen Beginn und Ende) prüft jetzt schon „Weiter“ mit denselben Grenzen wie der Server; die Meldung steht rot am Feld.
+- Lehnt der Server beim Prüfen trotzdem etwas ab, listet eine Fehlerkarte oben im Assistenten alle Meldungen auf, auch für Angaben ohne eigenes Fehlerfeld.
+- Uhrzeiten mit Sekunden, wie sie manche Browser liefern, werden auf Stunden und Minuten gekürzt.
+
+## 0.17.3 – Datum und Kalendersymbol
+
+### Behoben: Assistent hing nach dem Update fest
+- Ein angefangener Entwurf aus 0.17.1 konnte kaputte Daten enthalten („7-07-24“). Der Assistent stellte ihn wieder her, zeigte im Feld 24.07.0007 und kam beim Prüfen nicht weiter; der Server lehnte ab, ohne dass am Feld klar wurde, warum. Beim Wiederherstellen werden unbrauchbare Daten jetzt verworfen, der Assistent springt zu den Grunddaten und bittet, den Zeitraum neu zu wählen. Name und alle übrigen Eingaben bleiben erhalten.
+- „Weiter“ prüft die Grunddaten aus jedem Schritt heraus und nennt am Feld, was fehlt: ein unvollständig getipptes Jahr (z. B. 0002) bekommt den Hinweis, das Datum mit vierstelliger Jahreszahl einzugeben oder im Kalender zu wählen.
+- Der Hinweis „Deine angefangenen Eingaben wurden wiederhergestellt“ verschwindet, sobald man weitergeht.
+
+### Behoben: Kalendersymbol fehlte im Datumsfeld
+- Die Eingabefelder der Nextcloud-Bibliothek setzen `appearance: textfield`; Firefox blendet damit den Kalenderknopf im Datumsfeld aus. Ein eigenes Stylesheet (`src/dateinput.css`) stellt ihn für alle Datumsfelder der App wieder her. In Chrome und Edge bleibt das Symbol wie bisher; Safari zeigt in Datumsfeldern grundsätzlich kein Symbol, öffnet den Kalender aber beim Klick ins Feld.
+
+### Tests
+- `npm test` prüft zusätzlich, welche Tage als vollständig gelten (`isPlausibleDay`).
+
 ## 0.17.2 – erste öffentliche Beta
 
 Erste Version im Nextcloud App Store. Die App ist im öffentlichen Test; Rückmeldungen bitte in den Bugtracker. 0.17.0 und 0.17.1 waren Teststände; die neue Nummer sorgt dafür, dass Nextcloud auch dort aktualisiert (Migrationen, neue Skripte im Browser), wo sie schon eingespielt waren.

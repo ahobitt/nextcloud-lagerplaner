@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/*
+ * Kalendersymbol in Datumsfeldern. NcInputField setzt für alle Eingabefelder
+ * appearance: textfield !important; Firefox blendet damit den Kalenderknopf im Datumsfeld
+ * aus, und ein Datum ließ sich nicht mehr mit der Maus wählen (Rückmeldung aus dem Test).
+ * Höhere Spezifität (Element + Klasse + Attribut) gewinnt gegen die Regel der Bibliothek.
+ */
+input.input-field__input[type='date'],
+input.input-field__input[type='datetime-local'] {
+	-moz-appearance: auto !important;
+	appearance: auto !important;
+}
+
+input.input-field__input[type='date']::-webkit-calendar-picker-indicator,
+input.input-field__input[type='datetime-local']::-webkit-calendar-picker-indicator {
+	cursor: pointer;
+	opacity: 0.7;
+}

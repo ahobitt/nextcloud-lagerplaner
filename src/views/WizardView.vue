@@ -17,6 +17,7 @@ import {
 } from '../api.js'
 import ChangeSummary from '../components/ChangeSummary.vue'
 import { dayCount, formatDay, formatRange, mealLabels, parseDay, toDay } from '../format.js'
+import { isPlausibleDay } from '../dates.js'
 
 const props = defineProps({
 	campId: { type: Number, default: null },
@@ -41,7 +42,7 @@ const steps = computed(() => [
 ])
 
 /** Welcher Schritt zu einem Fehlerfeld des Servers gehört. */
-const ERROR_STEP = { name: 0, start: 0, end: 0, campType: 0, groups: 1, location: 2, program: 3, catering: 4, organisation: 5 }
+const ERROR_STEP = { name: 0, start: 0, end: 0, arrivalTime: 0, departureTime: 0, organizer: 0, campType: 0, groups: 1, location: 2, program: 3, catering: 4, organisation: 5 }
 
 const step = ref(0)
 const loading = ref(true)
@@ -49,6 +50,21 @@ const busy = ref(false)
 const errors = ref({})
 const result = ref(null)
 const restored = ref(false)
+/** Der gespeicherte Zeitraum war unbrauchbar (z. B. „7-07-24“ aus Version 0.17.1) und wurde verworfen. */
+const datesDropped = ref(false)
+/** Meldungen des Servers beim Prüfen; stehen oben im Assistenten, damit keine übersehen wird. */
+const serverMessages = ref([])
+
+/** Gleiche Grenzen wie WizardInput (Server) */
+const TIMES = {
+	arrival: ['06:00', '20:00'],
+	departure: ['10:30', '18:00'],
+	singleDayEnd: ['09:00', '22:00'],
+	singleDayMinimum: 180,
+}
+const minutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5))
+/** „HH:MM“; manche Browser liefern Sekunden mit, die braucht niemand. */
+const normTime = (value) => (/^\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(value ?? '') ? value.slice(0, 5) : (value ?? ''))
 const form = reactive(blankForm([]))
 
 function blankForm(groups) {
@@ -116,6 +132,14 @@ onMounted(async () => {
 				replaceForm(saved.form)
 				step.value = Math.min(saved.step ?? 0, SUMMARY - 1)
 				restored.value = true
+				// Kaputte Daten nicht übernehmen: Sonst steht 24.07.0007 im Feld, und erst der
+				// Server lehnt beim Prüfen ab, ohne dass klar ist, warum.
+				if ((form.start && !isPlausibleDay(form.start)) || (form.end && !isPlausibleDay(form.end))) {
+					form.start = ''
+					form.end = ''
+					datesDropped.value = true
+					step.value = 0
+				}
 			}
 		}
 	} catch (error) {
@@ -185,8 +209,8 @@ function payload() {
 	copy.groups = copy.groups.map((g) => ({ ...g, count: Math.max(0, Number.parseInt(g.count, 10) || 0) }))
 	// Leere Uhrzeit heißt „wie bisher“.
 	const dated = copy.start && copy.end && copy.end >= copy.start
-	copy.arrivalTime = dated && copy.arrivalTime ? copy.arrivalTime : null
-	copy.departureTime = dated && copy.departureTime ? copy.departureTime : null
+	copy.arrivalTime = dated && copy.arrivalTime ? normTime(copy.arrivalTime) : null
+	copy.departureTime = dated && copy.departureTime ? normTime(copy.departureTime) : null
 	return copy
 }
 
@@ -195,16 +219,51 @@ function validateBasics() {
 	if (form.name.trim() === '') {
 		found.name = t('lagerplaner', 'Give the camp a name.')
 	}
+	const yearHint = t('lagerplaner', 'Enter the date completely with a four-digit year, for example 24.07.2027, or pick it from the calendar.')
 	if (!form.start) {
 		found.start = t('lagerplaner', 'Choose the first day.')
+	} else if (!isPlausibleDay(form.start)) {
+		found.start = yearHint
 	}
 	if (!form.end) {
 		found.end = t('lagerplaner', 'Choose the last day.')
+	} else if (!isPlausibleDay(form.end)) {
+		found.end = yearHint
 	} else if (form.start && form.end < form.start) {
 		found.end = t('lagerplaner', 'The last day is before the first day.')
 	}
+	if (!found.start && !found.end) {
+		Object.assign(found, timeErrors())
+	}
 	errors.value = found
 	return Object.keys(found).length === 0
+}
+
+/** Uhrzeiten wie der Server prüfen, damit „Entwurf prüfen“ nicht erst dort scheitert. */
+function timeErrors() {
+	const found = {}
+	const single = form.start === form.end
+	const arrival = normTime(form.arrivalTime)
+	const departure = normTime(form.departureTime)
+	const check = (value, [min, max], key, message) => {
+		if (value === '') {
+			return
+		}
+		if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value) || value < min || value > max) {
+			found[key] = message(min, max)
+		}
+	}
+	check(arrival, TIMES.arrival, 'arrivalTime', (min, max) => single
+		? t('lagerplaner', 'The start must be between {min} and {max}.', { min, max })
+		: t('lagerplaner', 'Arrival must be between {min} and {max}.', { min, max }))
+	check(departure, single ? TIMES.singleDayEnd : TIMES.departure, 'departureTime', (min, max) => single
+		? t('lagerplaner', 'The end must be between {min} and {max}.', { min, max })
+		: t('lagerplaner', 'Departure must be between {min} and {max}.', { min, max }))
+	if (single && !found.arrivalTime && !found.departureTime
+		&& minutes(departure || '17:30') - minutes(arrival || '09:30') < TIMES.singleDayMinimum) {
+		found.departureTime = t('lagerplaner', 'A one-day event lasts at least three hours; the end is too early.')
+	}
+	return found
 }
 
 function firstErrorStep(found) {
@@ -212,15 +271,15 @@ function firstErrorStep(found) {
 }
 
 async function goTo(target) {
-	if (target > 0 && step.value === 0 && !validateBasics()) {
-		return
-	}
-	if (target > 0 && !form.start) {
+	// Ohne gültige Grunddaten geht es von keinem Schritt aus weiter; zurück zu den Grunddaten,
+	// wo die Meldung am Feld steht.
+	if (target > 0 && !validateBasics()) {
 		step.value = 0
-		validateBasics()
 		return
 	}
 	step.value = target
+	restored.value = false
+	serverMessages.value = []
 	if (target === SUMMARY) {
 		await loadResult()
 	}
@@ -238,6 +297,7 @@ async function loadResult() {
 		const found = fieldErrors(error)
 		if (Object.keys(found).length > 0) {
 			errors.value = found
+			serverMessages.value = [...new Set(Object.values(found))]
 			step.value = firstErrorStep(found)
 		} else {
 			showError(errorMessage(error))
@@ -276,6 +336,8 @@ function startOver() {
 	errors.value = {}
 	step.value = 0
 	restored.value = false
+	datesDropped.value = false
+	serverMessages.value = []
 }
 
 const singleDay = computed(() => !!form.start && form.start === form.end)
@@ -347,9 +409,21 @@ const decisionsComplete = computed(() => !groupItems.value || groupItems.value.i
 		<template v-else>
 			<NcNoteCard v-if="restored && step < SUMMARY" type="info">
 				<p>{{ t('lagerplaner', 'Your unfinished entries were restored.') }}</p>
+				<p v-if="datesDropped">
+					{{ t('lagerplaner', 'The saved dates were incomplete. Please choose the first and last day again.') }}
+				</p>
 				<NcButton variant="tertiary" @click="startOver">
 					{{ t('lagerplaner', 'Start over') }}
 				</NcButton>
+			</NcNoteCard>
+
+			<NcNoteCard v-if="serverMessages.length > 0 && step < SUMMARY" type="error">
+				<p>{{ t('lagerplaner', 'The draft could not be checked yet. Please correct:') }}</p>
+				<ul class="wizard__messages">
+					<li v-for="message in serverMessages" :key="message">
+						{{ message }}
+					</li>
+				</ul>
 			</NcNoteCard>
 
 			<nav class="wizard__steps" :aria-label="t('lagerplaner', 'Steps of the assistant')">
@@ -396,14 +470,20 @@ const decisionsComplete = computed(() => !groupItems.value || groupItems.value.i
 					<div v-if="form.start && form.end && form.end >= form.start" class="wizard__row">
 						<div>
 							<NcTextField v-model="form.arrivalTime" type="time" :label="singleDay ? t('lagerplaner', 'Start') : t('lagerplaner', 'Arrival on the first day')" />
-							<p class="wizard__hint">
-								{{ errors.arrivalTime ?? (singleDay ? t('lagerplaner', 'Empty: 9:30') : t('lagerplaner', 'Empty: 10:00. A weekend camp often starts Friday at 17:00.')) }}
+							<p v-if="errors.arrivalTime" class="wizard__error">
+								{{ errors.arrivalTime }}
+							</p>
+							<p v-else class="wizard__hint">
+								{{ (singleDay ? t('lagerplaner', 'Empty: 9:30') : t('lagerplaner', 'Empty: 10:00. A weekend camp often starts Friday at 17:00.')) }}
 							</p>
 						</div>
 						<div>
 							<NcTextField v-model="form.departureTime" type="time" :label="singleDay ? t('lagerplaner', 'End') : t('lagerplaner', 'Departure on the last day')" />
-							<p class="wizard__hint">
-								{{ errors.departureTime ?? (singleDay ? t('lagerplaner', 'Empty: 17:30') : t('lagerplaner', 'Empty: 14:00')) }}
+							<p v-if="errors.departureTime" class="wizard__error">
+								{{ errors.departureTime }}
+							</p>
+							<p v-else class="wizard__hint">
+								{{ (singleDay ? t('lagerplaner', 'Empty: 17:30') : t('lagerplaner', 'Empty: 14:00')) }}
 							</p>
 						</div>
 					</div>
@@ -759,7 +839,14 @@ const decisionsComplete = computed(() => !groupItems.value || groupItems.value.i
 }
 
 .wizard__error {
+	margin: 0;
 	color: var(--color-error-text);
+	font-size: 0.9em;
+}
+
+.wizard__messages {
+	margin: 4px 0 0 1.2em;
+	list-style: disc;
 }
 
 .wizard__groups {

@@ -20,3 +20,15 @@ export function toDay(date) {
 	const pad = (v, n = 2) => String(v).padStart(n, '0')
 	return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
+
+/**
+ * Ein vollständiger, sinnvoller Lagertag: „JJJJ-MM-TT“, gültiges Datum, Jahr 2000–2100.
+ * Zwischenstände beim Tippen (0002-…) und Reste aus Version 0.17.1 („7-07-24“) fallen durch.
+ */
+export function isPlausibleDay(day) {
+	if (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day)) {
+		return false
+	}
+	const year = Number(day.slice(0, 4))
+	return year >= 2000 && year <= 2100 && toDay(parseDay(day)) === day
+}
