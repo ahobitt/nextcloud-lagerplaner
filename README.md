@@ -2,7 +2,7 @@
 
 Nextcloud-App zur Planung von Zeltlagern, Fahrten und Gruppenveranstaltungen. Ein Lagerassistent stellt sechs kurze Fragen und erzeugt daraus einen bearbeitbaren Entwurf mit Programm, Mahlzeiten und Aufgaben.
 
-Stand: **0.17.1, öffentliche Beta**. Grundlage ist das Gesamtkonzept v0.4.
+Stand: **0.17.2, öffentliche Beta**. Grundlage ist das Gesamtkonzept v0.4.
 
 ## Voraussetzungen
 

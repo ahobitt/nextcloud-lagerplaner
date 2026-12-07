@@ -1,6 +1,6 @@
 {
   "name": "lagerplaner",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "private": true,
   "description": "Nextcloud app for planning scout camps",
   "license": "AGPL-3.0-or-later",
@@ -8,7 +8,8 @@
   "scripts": {
     "build": "rm -rf css js && vite --mode production build",
     "dev": "rm -rf css js && vite --mode development build",
-    "watch": "vite --mode development build --watch"
+    "watch": "vite --mode development build --watch",
+    "test": "node --test \"tests/js/*.test.mjs\""
   },
   "dependencies": {
     "@mdi/js": "7.4.47",

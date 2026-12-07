@@ -4,9 +4,13 @@ Alle bisherigen Stände sind Entwicklungsstände vom 11. Oktober 2026 und nicht 
 
 Seit 0.6.3 gibt es nur noch eine Datenbankmigration (Grundschema). Die Entwicklungsstände bis 0.6.2 wurden nie installiert; ihre Migrationen und die Übernahme älterer Einkaufsstände sind entfallen. Ein Update von diesen Ständen ist nicht vorgesehen. Hinweise unten zur Übernahme alter Daten betreffen nur diese nie installierten Stände.
 
-## 0.17.1 – erste öffentliche Beta
+## 0.17.2 – erste öffentliche Beta
 
-Erste Version im Nextcloud App Store. Die App ist im öffentlichen Test; Rückmeldungen bitte in den Bugtracker. 0.17.0 war ein interner Teststand; die neue Nummer sorgt dafür, dass Nextcloud auch dort aktualisiert (Migrationen, neue Skripte im Browser), wo 0.17.0 schon eingespielt war.
+Erste Version im Nextcloud App Store. Die App ist im öffentlichen Test; Rückmeldungen bitte in den Bugtracker. 0.17.0 und 0.17.1 waren Teststände; die neue Nummer sorgt dafür, dass Nextcloud auch dort aktualisiert (Migrationen, neue Skripte im Browser), wo sie schon eingespielt waren.
+
+### Behoben: Datum ließ sich nicht eintippen
+- Beim Tippen eines Datums meldet der Browser das Jahr Ziffer für Ziffer (0002, 0020, 0202, 2027). Die Umwandlung zwischen Text und Datum deutete Jahre unter 100 als 19xx und schrieb das Jahr ohne führende Nullen; das Feld sprang deshalb mitten im Tippen auf 1902, und aus „24.07.2027“ wurde „1907-07-24“. Betroffen waren Erster und Letzter Tag im Assistenten; die Auswahl im Kalender ging. Die Umwandlung ist jetzt verlustfrei (`src/dates.js`), ein Test mit `npm test` sichert sie ab und läuft in CI.
+- Nextcloud 35: Ein Testdoppel für den HTTP-Client hatte die alte Signatur von `IClientService::newClient()`; die Tests brachen unter Nextcloud 35 ab.
 
 ### Behoben (CI auf GitHub)
 - `composer.json`: Das Paket `nextcloud/ocp` meldet seine Klassen nicht selbst beim Autoloader an; `OCP\` und `NCU\` sind jetzt als `autoload-dev` eingetragen. Ohne das brachen die PHP-Jobs in CI sofort ab.

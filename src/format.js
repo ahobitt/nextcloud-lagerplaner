@@ -1,17 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { getLanguage } from '@nextcloud/l10n'
+import { parseDay } from './dates.js'
 import { n, t } from './l10n.js'
 
-/** "2027-07-24" als lokales Datum, ohne Zeitzonenverschiebung. */
-export function parseDay(day) {
-	const [y, m, d] = day.split('-').map(Number)
-	return new Date(y, m - 1, d)
-}
-
-export function toDay(date) {
-	const pad = (v) => String(v).padStart(2, '0')
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
-}
+export { parseDay, toDay } from './dates.js'
 
 export function formatDay(day, options = { weekday: 'long', day: 'numeric', month: 'long' }) {
 	return new Intl.DateTimeFormat(getLanguage(), options).format(parseDay(day))

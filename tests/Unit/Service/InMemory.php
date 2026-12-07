@@ -782,7 +782,8 @@ final class FakeSchwarzzeltSource extends \OCA\Lagerplaner\Sites\SchwarzzeltItSo
 
 /** HTTP-Client ohne Netz: Tests rufen keine fremden Server auf. */
 final class NoNetworkClientService implements \OCP\Http\Client\IClientService {
-	public function newClient(): \OCP\Http\Client\IClient {
+	// Nextcloud 35 ergänzt einen optionalen Parameter; mit ihm passt die Signatur zu 33 bis 35
+	public function newClient(?callable $handler = null): \OCP\Http\Client\IClient {
 		throw new \LogicException('Im Test gibt es kein Netz.');
 	}
 }

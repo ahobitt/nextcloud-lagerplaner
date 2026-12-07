@@ -32,7 +32,7 @@ Pfadfinderlager, Wochenendlager und Tagesaktionen gemeinsam in Nextcloud planen.
 - **Drucken:** Lagerprogramm, Tagespläne, Spielanleitungen und Rezepte als A4-Seiten
 
 **Verbindungen zu anderen Servern:** zu Pfadfinder-Spiele.de für den öffentlichen Spielekatalog und einmal pro Woche zu GitHub (raw.githubusercontent.com) für die Schwarzzelt IT Campsitemap. Beides ist in der Verwaltung abschaltbar. Personen-, Lager- oder Suchdaten werden nicht übertragen.]]></description>
-	<version>0.17.1</version>
+	<version>0.17.2</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author mail="eric@schuemann.it">Eric Schuemann</author>
 	<namespace>Lagerplaner</namespace>
